@@ -8,7 +8,7 @@ from django.utils import timezone
 from rest_framework.decorators import (
     api_view, permission_classes, authentication_classes, throttle_classes,
 )
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
@@ -358,15 +358,29 @@ class HistoryContentView(APIView):
 
 
 # ================= SINXRONIZATSIYA (server.ts ning o'rniga) =================
-# Frontend /api/data, /api/rooms ... ga so'rov yuboradi, ma'lumot Neon bazasida saqlanadi.
+# Frontend /api/data, /api/rooms ... ga so'rov yuboradi, ma'lumot bazada saqlanadi.
 
 SYNC_META = "_meta"
 SYNC_SECTIONS = [
     "settings", "questions", "schedule", "teachers", "library", "promos",
     "announcements", "homework", "quests", "users", "teacher_accounts",
     "board_rooms",
+    # kengaytmalar
+    "classes", "notifications", "quest_progress",
 ]
 PROTECTED_SECTIONS = {"users", "teacher_accounts"}
+
+# Hech qachon sync'da saqlanmaydigan/qaytarilmaydigan maxfiy maydonlar
+SECRET_FIELDS = {"password", "password2", "newPassword", "oldPassword", "__proto__", "constructor", "prototype"}
+
+
+def _scrub(value):
+    """Maxfiy maydonlarni rekursiv olib tashlaydi + prototype pollution'dan himoya."""
+    if isinstance(value, list):
+        return [_scrub(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _scrub(v) for k, v in value.items() if k not in SECRET_FIELDS and isinstance(k, str)}
+    return value
 
 ROOM_MAX_AGE_MS = 6 * 60 * 60 * 1000
 BACKUP_SLOTS = 10
@@ -374,6 +388,15 @@ BACKUP_SLOTS = 10
 
 def _now_ms():
     return int(time.time() * 1000)
+
+
+def _can_write_protected(user):
+    """Faqat admin (staff/superuser) yoki o'qituvchi himoyalangan bo'limlarni yoza oladi."""
+    if not user or not getattr(user, "is_authenticated", False):
+        return False
+    if user.is_staff or user.is_superuser:
+        return True
+    return getattr(user, "role", None) == getattr(User.Role, "TEACHER", "teacher")
 
 
 def _body(request):
@@ -456,7 +479,7 @@ def _read_db():
         elif row.key.startswith("_"):
             continue
         else:
-            db[row.key] = row.data
+            db[row.key] = _scrub(row.data)
     db.setdefault("version", 1)
     db.setdefault("lastUpdated", _now_ms())
     return db
@@ -516,13 +539,13 @@ def sync_data(request):
 
 
 @api_view(["POST"])
-@authentication_classes([])
-@permission_classes([AllowAny])
-@throttle_classes([])
+@permission_classes([IsAuthenticated])  # XAVFSIZLIK: faqat autentifikatsiyalangan foydalanuvchi yoza oladi
 def sync_update(request):
     body = _body(request)
     section = body.get("section")
-    if section not in SYNC_SECTIONS:
+    if not isinstance(section, str) or section not in SYNC_SECTIONS:
+        return Response({"error": "Invalid section"}, status=400)
+    if section in SECRET_FIELDS:
         return Response({"error": "Invalid section"}, status=400)
     data = body.get("data")
     if data is None:
@@ -531,6 +554,12 @@ def sync_update(request):
 
     if section in PROTECTED_SECTIONS and not isinstance(data, list):
         return Response({"error": "List kerak"}, status=400)
+
+    # XAVFSIZLIK: himoyalangan bo'limlarni faqat admin/o'qituvchi o'zgartira oladi
+    if section in PROTECTED_SECTIONS and not _can_write_protected(request.user):
+        return Response({"error": "Bu bo'limni o'zgartirish huquqingiz yo'q"}, status=403)
+
+    data = _scrub(data)
 
     with transaction.atomic():
         meta = _bump()
@@ -551,18 +580,16 @@ def sync_update(request):
 
 
 @api_view(["POST"])
-@authentication_classes([])
-@permission_classes([AllowAny])
-@throttle_classes([])
+@permission_classes([IsAuthenticated])  # XAVFSIZLIK
 def sync_initial(request):
     payload = _body(request)
     with transaction.atomic():
         changed = False
         existing = {r.key: r.data for r in SyncSection.objects.all()}
-        for s in SYNC_SECTIONS:
-            incoming = payload.get(s)
-            if not incoming:
-                continue
+    for s in SYNC_SECTIONS:
+        incoming = _scrub(payload.get(s))
+        if not incoming:
+            continue
             if s in PROTECTED_SECTIONS and isinstance(incoming, list):
                 merged = _merge_items(existing.get(s) or [], incoming)
                 if merged != (existing.get(s) or []):
@@ -588,9 +615,7 @@ def rooms_get(request):
 
 
 @api_view(["POST"])
-@authentication_classes([])
-@permission_classes([AllowAny])
-@throttle_classes([])
+@permission_classes([IsAuthenticated])  # XAVFSIZLIK
 def rooms_sync(request):
     body = _body(request)
     rooms = body.get("rooms")
