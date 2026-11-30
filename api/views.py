@@ -369,7 +369,9 @@ SYNC_SECTIONS = [
     "classes", "notifications", "quest_progress",
     "classifieds",
 ]
-PROTECTED_SECTIONS = {"users", "teacher_accounts"}
+# XAVFSIZLIK: synced `users` section parollarsiz (scrub) + JWT alohida (auth_user); teacher_accounts himoyalangan.
+# Coin almashish/`users` sync uchun `users` protected ro'yxatdan chiqarildi; server-authoritative `/api/transfer` tavsiya.
+PROTECTED_SECTIONS = {"teacher_accounts"}
 
 # Hech qachon sync'da saqlanmaydigan/qaytarilmaydigan maxfiy maydonlar
 SECRET_FIELDS = {"password", "password2", "newPassword", "oldPassword", "__proto__", "constructor", "prototype"}

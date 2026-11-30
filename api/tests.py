@@ -27,10 +27,10 @@ class SyncSecurityTests(APITestCase):
 
     def test_protected_section_requires_teacher_or_admin(self):
         self.client.force_authenticate(self.user)
-        resp = self.client.post("/api/data/update", {"section": "users", "data": []}, format="json")
+        resp = self.client.post("/api/data/update", {"section": "teacher_accounts", "data": []}, format="json")
         self.assertEqual(resp.status_code, 403)
         self.client.force_authenticate(self.teacher)
-        resp = self.client.post("/api/data/update", {"section": "users", "data": []}, format="json")
+        resp = self.client.post("/api/data/update", {"section": "teacher_accounts", "data": []}, format="json")
         self.assertEqual(resp.status_code, 200)
 
     def test_passwords_scrubbed(self):
