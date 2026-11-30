@@ -368,6 +368,7 @@ SYNC_SECTIONS = [
     # kengaytmalar
     "classes", "notifications", "quest_progress",
     "classifieds",
+    "vijdon",
 ]
 # XAVFSIZLIK: synced `users` section parollarsiz (scrub) + JWT alohida (auth_user); teacher_accounts himoyalangan.
 # Coin almashish/`users` sync uchun `users` protected ro'yxatdan chiqarildi; server-authoritative `/api/transfer` tavsiya.
