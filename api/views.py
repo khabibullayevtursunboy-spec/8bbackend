@@ -367,6 +367,7 @@ SYNC_SECTIONS = [
     "board_rooms",
     # kengaytmalar
     "classes", "notifications", "quest_progress",
+    "classifieds",
 ]
 PROTECTED_SECTIONS = {"users", "teacher_accounts"}
 
