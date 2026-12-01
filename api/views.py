@@ -371,6 +371,7 @@ SYNC_SECTIONS = [
     "vijdon",
     "teams",
     "credits", "spins",
+    "weekly_battles",
 ]
 # XAVFSIZLIK: synced `users` section parollarsiz (scrub) + JWT alohida (auth_user); teacher_accounts himoyalangan.
 # Coin almashish/`users` sync uchun `users` protected ro'yxatdan chiqarildi; server-authoritative `/api/transfer` tavsiya.
