@@ -364,7 +364,7 @@ SYNC_META = "_meta"
 SYNC_SECTIONS = [
     "settings", "questions", "schedule", "teachers", "library", "promos",
     "announcements", "homework", "quests", "users", "teacher_accounts",
-    "board_rooms",
+    "board_rooms", "reviews",
     # kengaytmalar
     "classes", "notifications", "quest_progress",
     "classifieds",
