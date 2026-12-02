@@ -7,8 +7,8 @@ from .models import (
     UserBadge, GameResult, PromoCode, PromoRedemption,
 )
 
-admin.site.site_header = "8-sinf Gaming Portal"
-admin.site.site_title = "8-sinf Admin"
+admin.site.site_header = "KHUMCHA Gaming Portal"
+admin.site.site_title = "KHUMCHA Admin"
 admin.site.index_title = "Boshqaruv paneli"
 
 

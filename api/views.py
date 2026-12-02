@@ -79,7 +79,7 @@ def bonus_state(user):
 @permission_classes([AllowAny])
 @throttle_classes([])
 def health(request):
-    return Response({"status": "ok", "message": "8-sinf gaming portal API ishlayapti"})
+    return Response({"status": "ok", "message": "KHUMCHA gaming portal API ishlayapti"})
 
 
 class RegisterView(APIView):
