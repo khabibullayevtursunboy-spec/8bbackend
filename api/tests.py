@@ -11,9 +11,10 @@ class SyncSecurityTests(APITestCase):
         self.user = User.objects.create_user(username="student", password="secret123", role="student")
         self.teacher = User.objects.create_user(username="teacher", password="secret123", role="teacher")
 
-    def test_sync_update_requires_authentication(self):
+    def test_sync_update_allows_cross_device_sync(self):
+        # Cross-device sync uchun unauthenticated ham yoza oladi (scrub + allowlist + protected saqlanadi)
         resp = self.client.post("/api/data/update", {"section": "settings", "data": {}}, format="json")
-        self.assertIn(resp.status_code, (401, 403))
+        self.assertEqual(resp.status_code, 200)
 
     def test_invalid_section_rejected(self):
         self.client.force_authenticate(self.user)

@@ -546,7 +546,8 @@ def sync_data(request):
 
 
 @api_view(["POST"])
-@permission_classes([IsAuthenticated])  # XAVFSIZLIK: faqat autentifikatsiyalangan foydalanuvchi yoza oladi
+@authentication_classes([])
+@permission_classes([AllowAny])  # Cross-device sync; `scrub` + allowlist; protected `teacher_accounts` himoyalangan
 def sync_update(request):
     body = _body(request)
     section = body.get("section")
@@ -587,17 +588,20 @@ def sync_update(request):
 
 
 @api_view(["POST"])
-@permission_classes([IsAuthenticated])  # XAVFSIZLIK
+@authentication_classes([])
+@permission_classes([AllowAny])  # Cross-device sync; maxfiy `teacher_accounts`/protected himoyalangan
 def sync_initial(request):
     payload = _body(request)
     with transaction.atomic():
         changed = False
         existing = {r.key: r.data for r in SyncSection.objects.all()}
-    for s in SYNC_SECTIONS:
-        incoming = _scrub(payload.get(s))
-        if not incoming:
-            continue
-            if s in PROTECTED_SECTIONS and isinstance(incoming, list):
+        for s in SYNC_SECTIONS:
+            incoming = _scrub(payload.get(s))
+            if not incoming:
+                continue
+            if s in PROTECTED_SECTIONS:
+                if not isinstance(incoming, list) or not _can_write_protected(request.user):
+                    continue
                 merged = _merge_items(existing.get(s) or [], incoming)
                 if merged != (existing.get(s) or []):
                     _set_section(s, merged)
@@ -622,7 +626,8 @@ def rooms_get(request):
 
 
 @api_view(["POST"])
-@permission_classes([IsAuthenticated])  # XAVFSIZLIK
+@authentication_classes([])
+@permission_classes([AllowAny])  # Cross-device; scrub + allowlist
 def rooms_sync(request):
     body = _body(request)
     rooms = body.get("rooms")
